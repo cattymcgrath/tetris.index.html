@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>NEON TETRIS // ARCADE</title>
+  <style>
+    :root {
+      --bg: #060811;
+      --panel: #0e1326;
+      --grid: #141c38;
+      --accent: #00f5d4;
+      --pink: #ff2e88;
+      --gold: #ffd60a;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #121a3a 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.16) 3px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .arcade-cabinet {
+      position: relative;
+      z-index: 1;
+      background: var(--panel);
+      border: 2px solid #23305e;
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 0 32px rgba(0, 245, 212, 0.14), inset 0 0 20px rgba(0, 0, 0, 0.65);
+      width: min(540px, 100%);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #23305e;
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-shadow: 0 0 8px rgba(0, 245, 212, 0.6);
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.8rem;
+    }
+
+    .stats strong {
+      color: var(--gold);
+    }
+
+    .play-area {
+      display: grid;
+      grid-template-columns: 96px 1fr 96px;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid #1e2952;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .box-label {
+      font-size: 0.68rem;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .box-val {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: var(--accent);
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 2;
+      background: var(--bg);
+      border: 2px solid #1e2952;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 17, 0.86);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      color: var(--pink);
+      text-shadow: 0 0 12px rgba(255, 46, 136, 0.7);
+    }
+
+    .overlay p {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    button {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.25);
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--accent);
+      color: var(--bg);
+      box-shadow: 0 0 20px rgba(0, 245, 212, 0.6);
+    }
+
+    .touch-controls {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .touch-btn {
+      padding: 10px 0;
+      font-size: 0.85rem;
+      border-color: #334155;
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .touch-btn.drop {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    @media (pointer: coarse), (max-width: 520px) {
+      .touch-controls {
+        display: grid;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .play-area {
+        grid-template-columns: 74px 1fr 74px;
+        gap: 6px;
+      }
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .mute-btn {
+      border: 1px solid #334155;
+      color: var(--muted);
+      padding: 3px 8px;
+      font-size: 0.68rem;
+      box-shadow: none;
+    }
+
+    .mute-btn:hover {
+      background: #1e293b;
+      color: var(--text);
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-cabinet">
+    <header>
+      <h1>NEON TETRIS</h1>
+      <div class="stats">
+        <span>SCORE <strong id="score">0</strong></span>
+        <span>BEST <strong id="best">0</strong></span>
+      </div>
+    </header>
+
+    <div class="play-area">
+      <div class="side-panel">
+        <div class="box">
+          <div class="box-label">HOLD</div>
+          <canvas id="hold" width="76" height="64"></canvas>
+        </div>
+        <div class="box">
+          <div class="box-label">LEVEL</div>
+          <div class="box-val" id="level">1</div>
+        </div>
+        <div class="box">
+          <div class="box-label">LINES</div>
+          <div class="box-val" id="lines">0</div>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="board" width="240" height="480"></canvas>
+        <div id="overlay" class="overlay">
+          <h2 id="overlay-title">INSERT COIN</h2>
+          <p id="overlay-msg">Arrows / A-D: Move<br/>Up / W: Rotate &nbsp;|&nbsp; C: Hold<br/>Space: Hard Drop</p>
+          <button id="start-btn" type="button">START GAME</button>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div class="box">
+          <div class="box-label">NEXT</div>
+          <canvas id="next" width="76" height="190"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <button id="btn-left" class="touch-btn" type="button">◀</button>
+      <button id="btn-right" class="touch-btn" type="button">▶</button>
+      <button id="btn-rot" class="touch-btn" type="button">↻</button>
+      <button id="btn-hold" class="touch-btn" type="button">H</button>
+      <button id="btn-drop" class="touch-btn drop" type="button">▼</button>
+    </div>
+
+    <div class="footer">
+      <span>P: PAUSE &nbsp;|&nbsp; R: RESTART</span>
+      <button id="mute-btn" class="mute-btn" type="button">SFX: ON</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const COLS = 10;
+      const ROWS = 20;
+      const boardCanvas = document.getElementById("board");
+      const ctx = boardCanvas.getContext("2d");
+      const nextCanvas = document.getElementById("next");
+      const nextCtx = nextCanvas.getContext("2d");
+      const holdCanvas = document.getElementById("hold");
+      const holdCtx = holdCanvas.getContext("2d");
+
+      const CELL = boardCanvas.width / COLS;
+
+      const scoreEl = document.getElementById("score");
+      const bestEl = document.getElementById("best");
+      const levelEl = document.getElementById("level");
+      const linesEl = document.getElementById("lines");
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElement
